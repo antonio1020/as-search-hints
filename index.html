@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>App Store Hints Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    :root {
+      --bg-body: #f4f5f7;
+      --bg-card: #ffffff;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --primary: #6963CA;
+      --primary-hover: #5b55b5;
+      --secondary: #e5e7eb;
+      --secondary-hover: #d1d5db;
+      --secondary-text: #374151;
+      --border-radius: 14px;
+      
+      /* Diff Badge Colors */
+      --badge-new-bg: #dcfce7;
+      --badge-new-text: #166534;
+      --badge-up-bg: #dbeafe;
+      --badge-up-text: #1e40af;
+      --badge-down-bg: #ffedd5;
+      --badge-down-text: #9a3412;
+      --badge-drop-bg: #fee2e2;
+      --badge-drop-text: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      margin: 0;
+      padding: 60px 20px 40px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-family: Georgia, 'Times New Roman', Times, serif;
+      font-size: 24px;
+      font-weight: 400;
+      letter-spacing: -0.025em;
+      margin: 0 0 8px 0;
+      color: #344257;
+    }
+    
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+
+    /* Input Controls */
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      background: var(--bg-card);
+      padding: 8px;
+      border-radius: 16px;
+      margin-bottom: 12px;
+    }
+
+    input, select {
+      font-size: 15px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      outline: none;
+      transition: all 0.2s;
+      background: #f9fafb;
+      padding: 12px 16px;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    input:focus, select:focus {
+      background: #fff;
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+
+    .btn-add {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--secondary-text);
+      background-color: var(--secondary);
+      cursor: pointer;
+      padding: 0 24px;
+      border-radius: 8px;
+      border: none;
+      transition: all 0.2s;
+    }
+
+    .btn-add:hover { background-color: var(--secondary-hover); }
+    .btn-add:active { transform: scale(0.97); }
+
+    .settings-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 24px;
+    }
+    
+    .proxy-toggle {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    /* HStack Status Bar */
+    .status-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      padding-bottom: 12px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid #d1d5db;
+    }
+
+    .refresh-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 6px 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .refresh-btn:hover { opacity: 0.7; }
+    .refresh-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .last-refreshed {
+      font-size: 13px;
+      font-weight: 600;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Chips Section */
+    .filter-section {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 24px;
+      align-items: flex-start;
+    }
+
+    .chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #374151;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: white;
+    }
+
+    /* Tracker List */
+    #trackers { display: flex; flex-direction: column; gap: 16px; }
+
+    .app {
+      background: var(--bg-card);
+      border-radius: var(--border-radius);
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .header-text strong { display: block; font-size: 18px; font-weight: 600; }
+    .header-text small { color: var(--text-muted); font-size: 13px; font-weight: 500;}
+
+    .hints-list {
+      margin-top: 16px;
+      border-top: 1px solid #f3f4f6;
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hint-row {
+      display: flex;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #f9fafb;
+      font-size: 14px;
+    }
+    .hint-row:last-child { border-bottom: none; }
+    .hint-row.dropped { opacity: 0.6; }
+    .hint-row.dropped .hint-text { text-decoration: line-through; }
+
+    .rank {
+      color: #9ca3af;
+      width: 28px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    
+    .hint-text {
+      flex: 1;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    .badge {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .badge-new { background: var(--badge-new-bg); color: var(--badge-new-text); }
+    .badge-up { background: var(--badge-up-bg); color: var(--badge-up-text); }
+    .badge-down { background: var(--badge-down-bg); color: var(--badge-down-text); }
+    .badge-drop { background: var(--badge-drop-bg); color: var(--badge-drop-text); }
+    .badge-same { color: #9ca3af; font-size: 12px; }
+
+    .actions { margin-top: 16px; display: flex; gap: 8px; }
+    .actions button {
+      background: #f3f4f6;
+      border: none;
+      border-radius: 6px;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    .actions button:active { transform: scale(0.95); }
+
+    @media (max-width: 600px) {
+      .controls { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <h1>App Store Hints Tracker</h1>
+    <div class="subtitle">Monitor autocomplete position changes for ASO keywords.</div>
+
+    <div class="controls">
+      <input id="termInput" placeholder="Enter keyword (e.g., pdf, note)..." autocomplete="off" />
+      <select id="storefrontSelect">
+        <option value="143441-1,29">US (United States)</option>
+        <option value="143444-1,29">UK (United Kingdom)</option>
+        <option value="143458-1,29">DK (Denmark)</option>
+        <option value="143462-1,29">JP (Japan)</option>
+        <option value="143468-1,29">MX (Mexico)</option>
+        <option value="143443-1,29">DE (Germany)</option>
+      </select>
+      <button class="btn-add" onclick="addTracker()" id="addBtn">Track</button>
+    </div>
+    
+    <div class="settings-row">
+      <label class="proxy-toggle">
+        <input type="checkbox" id="useProxy" checked> Use Proxy (Bypass CORS)
+      </label>
+    </div>
+
+    <div class="status-container">
+      <div class="last-refreshed" id="info">Not refreshed yet</div>
+      <button class="refresh-btn" onclick="refreshAll()" id="refreshBtn">
+        ↻ Refresh All
+      </button>
+    </div>
+
+    <div class="filter-section">
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div id="trackers"></div>
+  </div>
+
+<script>
+  const STORAGE_KEY = "asoHintsTracker_v1";
+  const termInput = document.getElementById('termInput');
+  const storeSelect = document.getElementById('storefrontSelect');
+  const addBtn = document.getElementById('addBtn');
+  const refreshBtn = document.getElementById('refreshBtn');
+  const proxyCheckbox = document.getElementById('useProxy');
+
+  let state = {
+    trackers: [], 
+    lastRefreshed: null,
+    activeTerm: "ALL" 
+  };
+
+  termInput.addEventListener("keypress", (e) => { if (e.key === "Enter") addTracker(); });
+
+  function loadState() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      state = { ...state, ...JSON.parse(saved) };
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  // --- API & Parsing Logic ---
+  
+  async function fetchHints(term, storefrontId) {
+    const targetUrl = `https://search.itunes.apple.com/WebObjects/MZSearchHints.woa/wa/hints?clientApplication=Software&term=${encodeURIComponent(term)}`;
+    let fetchUrl = targetUrl;
+    
+    // Apple's Hints API blocks browser requests (CORS). We route through corsproxy.io if checked.
+    if (proxyCheckbox.checked) {
+      fetchUrl = `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`;
+    }
+
+    try {
+      const res = await fetch(fetchUrl, {
+        headers: { 'X-Apple-Store-Front': storefrontId }
+      });
+      
+      if (!res.ok) throw new Error("Network error or CORS blocked");
+      const xmlText = await res.text();
+      return parseApplePlist(xmlText);
+    } catch (err) {
+      console.error(err);
+      alert(`Failed to fetch hints for "${term}". If you disabled the proxy, ensure you have a CORS Unblocker extension active.`);
+      return null;
+    }
+  }
+
+  function parseApplePlist(xmlString) {
+    const parser = new DOMParser();
+    const xmlDoc = parser.parseFromString(xmlString, "text/xml");
+    let results = [];
+    
+    // Standard structure: <key>hints</key> <array> <dict> <key>term</key> <string>SUGGESTION</string>
+    const keys = xmlDoc.getElementsByTagName("key");
+    for (let key of keys) {
+      if (key.textContent === "hints") {
+        const arrayNode = key.nextElementSibling;
+        if (arrayNode && arrayNode.tagName === "array") {
+          const dicts = arrayNode.getElementsByTagName("dict");
+          for (let dict of dicts) {
+            const dictKeys = dict.getElementsByTagName("key");
+            for (let dKey of dictKeys) {
+              if (dKey.textContent === "term") {
+                if (dKey.nextElementSibling) {
+                  results.push(dKey.nextElementSibling.textContent);
+                }
+              }
+            }
+          }
+        }
+        break;
+      }
+    }
+    return results;
+  }
+
+  // --- App Logic ---
+
+  async function addTracker() {
+    const term = termInput.value.trim().toLowerCase();
+    if (!term) return;
+    
+    const storefrontId = storeSelect.value;
+    const storefrontName = storeSelect.options[storeSelect.selectedIndex].text;
+    
+    // Prevent strict duplicates
+    const exists = state.trackers.find(t => t.term === term && t.storefrontId === storefrontId);
+    if (exists) {
+        alert("Already tracking this term on this storefront!");
+        return;
+    }
+
+    setLoadingState(addBtn, true, "Adding...");
+    
+    const hints = await fetchHints(term, storefrontId);
+    if (hints !== null) {
+      state.trackers.unshift({
+        id: Date.now().toString(),
+        term: term,
+        storefrontId: storefrontId,
+        storefrontName: storefrontName,
+        currentHints: hints,
+        previousHints: [] // Nothing to diff against initially
+      });
+      saveState();
+      termInput.value = "";
+    }
+    
+    setLoadingState(addBtn, false, "Track");
+    render();
+  }
+
+  async function refreshAll() {
+    if(state.trackers.length === 0) return;
+    
+    setLoadingState(refreshBtn, true, "Updating...");
+
+    for (let tracker of state.trackers) {
+      const newHints = await fetchHints(tracker.term, tracker.storefrontId);
+      if (newHints !== null) {
+        tracker.previousHints = [...tracker.currentHints];
+        tracker.currentHints = newHints;
+      }
+    }
+
+    state.lastRefreshed = new Date().toISOString();
+    saveState();
+    setLoadingState(refreshBtn, false, "↻ Refresh All");
+    render();
+  }
+
+  async function refreshSingle(id) {
+    const tracker = state.trackers.find(t => t.id === id);
+    if (!tracker) return;
+
+    const newHints = await fetchHints(tracker.term, tracker.storefrontId);
+    if (newHints !== null) {
+      tracker.previousHints = [...tracker.currentHints];
+      tracker.currentHints = newHints;
+      state.lastRefreshed = new Date().toISOString();
+      saveState();
+      render();
+    }
+  }
+
+  function removeTracker(id) {
+    if (confirm("Remove this keyword tracker?")) {
+      state.trackers = state.trackers.filter(t => t.id !== id);
+      // Clean up chip filter if we removed the last instance of a term
+      if (state.activeTerm !== "ALL" && !state.trackers.some(t => t.term === state.activeTerm)) {
+          state.activeTerm = "ALL";
+      }
+      saveState();
+      render();
+    }
+  }
+
+  // --- UI Rendering ---
+
+  function setLoadingState(btn, isLoading, text) {
+    btn.textContent = text;
+    btn.disabled = isLoading;
+  }
+
+  function formatRefreshTime(isoString) {
+    if (!isoString) return "Not refreshed yet";
+    const date = new Date(isoString);
+    return "Last Diff: " + date.toLocaleDateString('en-GB') + " " + 
+           date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+
+  function render() {
+    document.getElementById('info').textContent = formatRefreshTime(state.lastRefreshed);
+
+    // Render Filter Chips
+    const uniqueTerms = [...new Set(state.trackers.map(t => t.term))];
+    const chipsEl = document.getElementById('chips');
+    chipsEl.innerHTML = "";
+    
+    const allChip = document.createElement("div");
+    allChip.className = `chip ${state.activeTerm === "ALL" ? "active" : ""}`;
+    allChip.textContent = "ALL";
+    allChip.onclick = () => { state.activeTerm = "ALL"; render(); };
+    chipsEl.appendChild(allChip);
+
+    uniqueTerms.forEach(term => {
+      const chip = document.createElement("div");
+      chip.className = `chip ${state.activeTerm === term ? "active" : ""}`;
+      chip.textContent = term;
+      chip.onclick = () => { state.activeTerm = term; render(); };
+      chipsEl.appendChild(chip);
+    });
+
+    // Render Tracker Cards
+    const trackersEl = document.getElementById('trackers');
+    trackersEl.innerHTML = "";
+
+    const filtered = state.trackers.filter(t => state.activeTerm === "ALL" || t.term === state.activeTerm);
+
+    filtered.forEach(tracker => {
+      const div = document.createElement("div");
+      div.className = "app";
+      
+      let html = `
+        <div class="header-text">
+          <strong>"${tracker.term}"</strong>
+          <small>${tracker.storefrontName} • ${tracker.storefrontId}</small>
+        </div>
+        <div class="hints-list">
+      `;
+
+      let prev = tracker.previousHints || [];
+      let curr = tracker.currentHints || [];
+      let dropped = prev.filter(h => !curr.includes(h));
+
+      // 1. Render Current Hints with Rank Diff
+      if (curr.length === 0) {
+          html += `<div class="hint-row"><span class="hint-text" style="color:#9ca3af">No hints returned.</span></div>`;
+      } else {
+          curr.forEach((hint, index) => {
+            let badge = '';
+            let prevIndex = prev.indexOf(hint);
+            
+            if (prev.length === 0) {
+              // First run, no diff to show
+              badge = ``;
+            } else if (prevIndex === -1) {
+              badge = `<span class="badge badge-new">New</span>`;
+            } else if (prevIndex > index) {
+              badge = `<span class="badge badge-up">▲ ${prevIndex - index}</span>`;
+            } else if (prevIndex < index) {
+              badge = `<span class="badge badge-down">▼ ${index - prevIndex}</span>`;
+            } else {
+              badge = `<span class="badge badge-same">-</span>`;
+            }
+
+            html += `
+              <div class="hint-row">
+                <span class="rank">${index + 1}.</span> 
+                <span class="hint-text">${hint}</span> 
+                ${badge}
+              </div>`;
+          });
+      }
+
+      // 2. Render Dropped Hints
+      dropped.forEach(hint => {
+        html += `
+          <div class="hint-row dropped">
+            <span class="rank">-</span> 
+            <span class="hint-text">${hint}</span> 
+            <span class="badge badge-drop">Dropped</span>
+          </div>`;
+      });
+
+      html += `</div>
+        <div class="actions">
+          <button onclick="refreshSingle('${tracker.id}')">Refresh Individual</button>
+          <button onclick="removeTracker('${tracker.id}')" style="color:#ef4444; background:#fee2e2;">Delete</button>
+        </div>
+      `;
+      
+      div.innerHTML = html;
+      trackersEl.appendChild(div);
+    });
+  }
+
+  loadState();
+  render();
+</script>
+
+</body>
+</html>
